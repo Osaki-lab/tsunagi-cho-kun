@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>つなぎ帳くん</title>
+<meta name="description" content="「だれから・だれを紹介された・何の相談・次の一手」を1枚のカードに。返事待ちが何日たったかを色で知らせる、人づての話の帳面。データはこの端末の中だけ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fbf6ef; --card:#ffffff; --ink:#33291f; --sub:#7c6e60; --line:#eadfd2; --soft:#f5ece1;
+  --act:#d9663b; --g:#2fae74; --y:#f0a92b; --r:#e5484d; --me:#3b82c4; --done:#9a8f84;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1c1814; --card:#26211c; --ink:#f1e9df; --sub:#b4a596; --line:#3d342b; --soft:#302820; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:1.4rem;margin:0;font-weight:900}
+h1 small{display:block;font-size:.75rem;color:var(--sub);font-weight:500}
+h2{font-size:1rem;margin:0 0 8px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px}
+button.main{background:var(--act);border-color:var(--act);color:#fff;font-weight:700}
+button.small{padding:3px 9px;font-size:.82rem;border-radius:9px}
+input,select,textarea{max-width:100%;width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 9px}
+textarea{min-height:60px;resize:vertical}
+label{font-size:.82rem;color:var(--sub);display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 2px 0 var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--sub);font-size:.85rem}
+.hero{display:flex;gap:12px;align-items:center}
+#kun{width:84px;height:84px;flex:none}
+.bubble{background:var(--soft);border-radius:16px;padding:10px 14px;font-weight:700}
+.tabs{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+.tabs button{border-radius:999px}
+.tabs button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.sum div{background:var(--soft);border-radius:14px;padding:8px 4px}
+.sum b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.sum span{font-size:.75rem;color:var(--sub)}
+.sum .r b{color:var(--r)} .sum .y b{color:#c27f0c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:560px){ .grid2{grid-template-columns:1fr} .sum{grid-template-columns:repeat(2,1fr)} }
+/* カード */
+.tc{border-left:8px solid var(--g);padding:12px 14px;border-radius:16px;background:var(--card);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:10px 0}
+.tc.y{border-left-color:var(--y)} .tc.r{border-left-color:var(--r)} .tc.me{border-left-color:var(--me)} .tc.done{border-left-color:var(--done);opacity:.7}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:900}
+.chain .p{background:var(--soft);border-radius:999px;padding:1px 10px}
+.chain .knot{color:var(--act)}
+.tc .topic{margin:4px 0 2px}
+.tc .next{font-size:.9rem}
+.tc .next b{color:var(--act)}
+.days{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.days b{font-size:1.5rem;line-height:1}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700;color:#fff}
+.badge.g{background:var(--g)} .badge.y{background:var(--y)} .badge.r{background:var(--r)} .badge.me{background:var(--me)} .badge.done{background:var(--done)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.log{margin:6px 0 0;padding-left:1.1em;font-size:.82rem;color:var(--sub)}
+.draft{background:var(--soft);border-radius:12px;padding:10px;white-space:pre-wrap;font-size:.88rem;margin-top:8px}
+/* つながり図 */
+.tree{margin:8px 0}
+.tree .root{font-weight:900}
+.tree ul{margin:2px 0 8px;padding-left:1.4em;list-style:none}
+.tree li::before{content:"└ ";color:var(--act)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <svg id="kun" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M8 70 Q30 40 50 55 T92 40" fill="none" stroke="#d9663b" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="50" cy="52" r="26" fill="#f6c89f" stroke="#d9663b" stroke-width="4"/>
+      <path d="M34 40 Q50 30 66 40" fill="none" stroke="#d9663b" stroke-width="3"/>
+      <circle cx="42" cy="52" r="3.5" fill="#33291f"/><circle cx="58" cy="52" r="3.5" fill="#33291f"/>
+      <path d="M43 62 Q50 68 57 62" fill="none" stroke="#33291f" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="35" cy="60" r="4" fill="#f29b8b" opacity=".6"/><circle cx="65" cy="60" r="4" fill="#f29b8b" opacity=".6"/>
+    </svg>
+    <div>
+      <h1>つなぎ帳くん<small>人づての話の帳面　毎日1アプリ 14個目</small></h1>
+      <div class="bubble" id="say">ご縁の糸、ほどけないように見ておくね🧶</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sum">
+      <div><b id="sAll">0</b><span>動いている話</span></div>
+      <div class="r"><b id="sR">0</b><span>そろそろ催促</span></div>
+      <div class="y"><b id="sY">0</b><span>気にしておく</span></div>
+      <div><b id="sMe">0</b><span>こちらの番</span></div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-v="list" class="sel">カード</button>
+    <button data-v="tree">つながり図</button>
+    <button data-v="add">＋ 新しい話</button>
+    <button data-v="set">設定</button>
+  </div>
+
+  <section id="v-list">
+    <div class="tabs" id="filters">
+      <button data-f="open" class="sel">動いている話</button>
+      <button data-f="wait">相手待ち</button>
+      <button data-f="me">こちらの番</button>
+      <button data-f="done">つながった・おわり</button>
+    </div>
+    <div id="cards"></div>
+    <div class="row"><button class="small" id="copyList">返事待ち一覧をコピー</button></div>
+  </section>
+
+  <section id="v-tree" hidden>
+    <div class="card"><h2>だれから広がった？</h2><p class="muted">紹介してくれた人ごとに、つないでもらった先を並べます。</p><div id="tree"></div></div>
+  </section>
+
+  <section id="v-add" hidden>
+    <div class="card">
+      <h2 id="formTitle">新しい話をカードに</h2>
+      <div class="grid2">
+        <div><label>だれから（紹介してくれた人）</label><input id="fFrom" placeholder="例：出版社の森さん"></div>
+        <div><label>だれを（つないでもらった相手）</label><input id="fTo" placeholder="例：みどり市 理科部会の林先生"></div>
+      </div>
+      <div style="margin-top:8px"><label>何の相談</label><input id="fTopic" placeholder="例：研修会の講師"></div>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>いまはだれの番？</label>
+          <select id="fTurn"><option value="wait">相手の返事待ち</option><option value="me">こちらが動く番</option></select></div>
+        <div><label>最後にやりとりした日</label><input id="fDate" type="date"></div>
+      </div>
+      <div style="margin-top:8px"><label>次の一手</label><input id="fNext" placeholder="例：日程の返事を待つ／候補日を3つ送る"></div>
+      <div style="margin-top:8px"><label>メモ（連絡手段など）</label><textarea id="fMemo" placeholder="例：メールで。CCに森さん"></textarea></div>
+      <div class="row" style="margin-top:10px"><button class="main" id="save">カードにする</button><button id="cancel">やめる</button></div>
+    </div>
+  </section>
+
+  <section id="v-set" hidden>
+    <div class="card">
+      <h2>色の変わり目</h2>
+      <div class="grid2">
+        <div><label>黄色にする日数（相手待ち）</label><input id="tY" type="number" min="1"></div>
+        <div><label>赤にする日数（相手待ち）</label><input id="tR" type="number" min="2"></div>
+      </div>
+      <p class="muted">「こちらの番」のカードは青。日数がたつと「早めに動こう」と出ます。</p>
+      <div style="margin-top:8px"><label>催促文の署名</label><input id="sign" placeholder="例：理科室にいるけど"></div>
+      <div class="row" style="margin-top:10px"><button class="main" id="saveSet">保存</button></div>
+    </div>
+    <div class="card">
+      <h2>データ</h2>
+      <p class="muted">データはこの端末のブラウザの中だけに保存します。見本はすべて架空です。</p>
+      <div class="row">
+        <button id="exp">書き出し（コピー）</button>
+        <button id="imp">読みこみ（貼りつけ）</button>
+        <button id="sample">見本に戻す</button>
+        <button id="clear">全部消す</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>© 2026 理科室にいるけど</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='tsunagi-cho-kun-v1';
+const $=s=>document.querySelector(s);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const ymd=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const ago=n=>{const d=today();d.setDate(d.getDate()-n);return ymd(d)};
+const md=s=>{const [,m,d]=s.split('-');return (+m)+'/'+(+d)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function sample(){
+  return {set:{y:3,r:7,sign:''},items:[
+    {id:1,from:'出版社の森さん',to:'みどり市 理科部会の林先生',topic:'冬の研修会の講師',turn:'wait',date:ago(9),next:'日程の返事を待つ',memo:'メールで。CCに森さん',status:'open',log:[{d:ago(12),t:'森さんから紹介のメール'},{d:ago(9),t:'候補日を3つ送った'}]},
+    {id:2,from:'出版社の森さん',to:'さくら中の山本先生',topic:'授業見学の受け入れ',turn:'wait',date:ago(4),next:'見学できる日の返事を待つ',memo:'',status:'open',log:[{d:ago(4),t:'あいさつのメールを送った'}]},
+    {id:3,from:'研究会の佐藤先生',to:'大学の小川先生',topic:'論文の書き方の相談',turn:'me',date:ago(2),next:'相談したいことを1枚にまとめて送る',memo:'Zoomを希望とのこと',status:'open',log:[{d:ago(5),t:'佐藤先生が紹介してくれた'},{d:ago(2),t:'小川先生から「どうぞ」と返事'}]},
+    {id:4,from:'研究会の佐藤先生',to:'科学館の田中さん',topic:'実験ショーの共同企画',turn:'wait',date:ago(1),next:'企画書の感想を待つ',memo:'',status:'open',log:[{d:ago(1),t:'企画書を送った'}]},
+    {id:5,from:'オンライン講座の中村さん',to:'動画編集の石井さん',topic:'講座動画の編集',turn:'wait',date:ago(15),next:'見積もりの返事を待つ',memo:'電話のほうが早いかも',status:'open',log:[{d:ago(15),t:'見積もりをお願いした'}]},
+    {id:6,from:'元同僚の木村さん',to:'書店の野口さん',topic:'理科の本のフェア',turn:'wait',date:ago(20),next:'',memo:'',status:'done',log:[{d:ago(25),t:'紹介してもらった'},{d:ago(20),t:'フェアに出られることになった🎉'}]}
+  ]};
+}
+const LS={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{localStorage.setItem(KEY,v)}catch{}}};
+let S=JSON.parse(LS.get()||'null')||sample();
+const save=()=>LS.set(JSON.stringify(S));
+let filter='open', editId=null, openDraft=null;
+
+const daysOf=it=>Math.max(0,Math.round((today()-new Date(it.date+'T00:00'))/864e5));
+function level(it){
+  if(it.status==='done') return 'done';
+  if(it.turn==='me') return 'me';
+  const d=daysOf(it);
+  return d>=S.set.r?'r':d>=S.set.y?'y':'g';
+}
+const LBL={g:'待ってよし',y:'気にしておく',r:'そろそろ催促',me:'こちらの番',done:'つながった'};
+const COL={g:'var(--g)',y:'var(--y)',r:'var(--r)',me:'var(--me)',done:'var(--done)'};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'コピーしました')}catch{prompt('コピーしてください',t)}}
+
+function draft(it){
+  const last=s=>s.split(/\s|の/).pop();
+  const hon=n=>/(先生|さん|さま|様|氏)$/.test(n)?n:n+'さん';
+  const to=last(it.to), name=/(先生|様|さま)$/.test(to)?to:to.replace(/(さん|氏)$/,'')+'さま';
+  const s=S.set.sign?'\n\n'+S.set.sign:'';
+  const from=it.from.startsWith('（')?'':`${hon(last(it.from))}からいただいたご縁、とても楽しみにしています。\n`;
+  return `${name}\n\nお世話になっております。${md(it.date)}にご連絡した「${it.topic}」の件、その後いかがでしょうか。\nお忙しいところ恐縮ですが、ご都合のよいときにお返事をいただけるとうれしいです。\n${from}${s}`.trim();
+}
+
+function renderSum(){
+  const open=S.items.filter(i=>i.status!=='done');
+  $('#sAll').textContent=open.length;
+  $('#sR').textContent=open.filter(i=>level(i)==='r').length;
+  $('#sY').textContent=open.filter(i=>level(i)==='y').length;
+  $('#sMe').textContent=open.filter(i=>level(i)==='me').length;
+  const r=open.filter(i=>level(i)==='r').sort((a,b)=>daysOf(b)-daysOf(a));
+  const me=open.filter(i=>level(i)==='me');
+  $('#say').textContent= r.length? `「${r[0].to}」の糸、${daysOf(r[0])}日ゆるんだままだよ。ひと声かけてみる？`
+    : me.length? `「${me[0].to}」はこちらの番。次の一手：${me[0].next||'決めておこう'}`
+    : open.length? 'どの糸もいい張り具合。待つのも仕事だね🧶' : '新しいご縁が来たら、ここに結んでおこう🧶';
+}
+
+function renderCards(){
+  let list=S.items.filter(i=> filter==='done'? i.status==='done' : i.status!=='done' && (filter==='open'||i.turn===filter));
+  const rank={r:0,me:1,y:2,g:3,done:4};
+  list.sort((a,b)=>rank[level(a)]-rank[level(b)]||daysOf(b)-daysOf(a));
+  $('#cards').innerHTML= list.length? list.map(it=>{
+    const lv=level(it), d=daysOf(it);
+    return `<div class="tc ${lv}">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:0">
+          <div class="chain"><span class="p">${esc(it.from)}</span><span class="knot">─🧶→</span><span class="p">${esc(it.to)}</span></div>
+          <div class="topic">相談：${esc(it.topic)}</div>
+          <div class="next">次の一手：<b>${esc(it.next||'（未定）')}</b></div>
+          ${it.memo?`<div class="muted">${esc(it.memo)}</div>`:''}
+        </div>
+        <div class="days"><span class="badge ${lv}">${LBL[lv]}</span><br><b>${d}</b>日<br><span class="muted">${md(it.date)}から</span></div>
+      </div>
+      <details><summary class="muted">やりとりの記録（${it.log.length}）</summary><ul class="log">${it.log.map(l=>`<li>${md(l.d)} ${esc(l.t)}</li>`).join('')}</ul></details>
+      ${openDraft===it.id?`<div class="draft">${esc(draft(it))}</div>`:''}
+      <div class="acts">
+        ${it.status!=='done'?`
+        <button class="small" data-a="moved" data-id="${it.id}">✉ 動きあり</button>
+        <button class="small" data-a="turn" data-id="${it.id}">${it.turn==='me'?'送った→相手待ちへ':'返事が来た→こちらの番へ'}</button>
+        ${it.turn==='wait'?`<button class="small" data-a="draft" data-id="${it.id}">${openDraft===it.id?'催促文をコピー':'催促文の下書き'}</button>`:''}
+        <button class="small" data-a="done" data-id="${it.id}">🎉 つながった</button>`
+        :`<button class="small" data-a="reopen" data-id="${it.id}">もう一度動かす</button>`}
+        <button class="small" data-a="edit" data-id="${it.id}">直す</button>
+        <button class="small" data-a="del" data-id="${it.id}">消す</button>
+      </div>
+    </div>`}).join('') : '<p class="muted">ここにはカードがありません。</p>';
+}
+
+function renderTree(){
+  const g={};
+  S.items.forEach(i=>(g[i.from]=g[i.from]||[]).push(i));
+  $('#tree').innerHTML=Object.entries(g).sort((a,b)=>b[1].length-a[1].length).map(([f,arr])=>
+    `<div class="tree"><div class="root">🧶 ${esc(f)} <span class="muted">（${arr.length}件）</span></div><ul>${
+      arr.map(i=>`<li><span class="dot" style="background:${COL[level(i)]}"></span>${esc(i.to)} <span class="muted">— ${esc(i.topic)}・${LBL[level(i)]}</span></li>`).join('')}</ul></div>`).join('')
+    || '<p class="muted">まだカードがありません。</p>';
+}
+
+function render(){renderSum();renderCards();renderTree()}
+
+function show(v){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
+  ['list','tree','add','set'].forEach(x=>$('#v-'+x).hidden=x!==v);
+  if(v==='set'){$('#tY').value=S.set.y;$('#tR').value=S.set.r;$('#sign').value=S.set.sign||''}
+  if(v==='add'&&editId===null) fillForm(null);
+}
+function fillForm(it){
+  $('#formTitle').textContent=it?'カードを直す':'新しい話をカードに';
+  $('#save').textContent=it?'直す':'カードにする';
+  $('#fFrom').value=it?.from||'';$('#fTo').value=it?.to||'';$('#fTopic').value=it?.topic||'';
+  $('#fTurn').value=it?.turn||'wait';$('#fDate').value=it?.date||ymd(today());
+  $('#fNext').value=it?.next||'';$('#fMemo').value=it?.memo||'';
+}
+
+$('#tabs').onclick=e=>{const v=e.target.dataset.v;if(!v)return;editId=null;show(v)};
+$('#filters').onclick=e=>{const f=e.target.dataset.f;if(!f)return;filter=f;
+  document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('sel',b.dataset.f===f));renderCards()};
+
+$('#cards').onclick=e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  const it=S.items.find(i=>i.id==e.target.dataset.id);
+  if(a==='moved'){const t=prompt('どんな動きがありましたか？','メールを送った');if(t===null)return;
+    it.date=ymd(today());it.log.push({d:it.date,t:t||'動きあり'});toast('糸を結び直しました🧶')}
+  if(a==='turn'){
+    if(it.turn==='me'){it.turn='wait';it.log.push({d:ymd(today()),t:'こちらから送った'});
+      const n=prompt('次の一手は？（相手待ちの中身）',it.next);if(n!==null)it.next=n}
+    else{it.turn='me';it.log.push({d:ymd(today()),t:'返事が来た'});
+      const n=prompt('次の一手は？（こちらがやること）','');if(n!==null)it.next=n}
+    it.date=ymd(today())}
+  if(a==='draft'){ if(openDraft===it.id){copy(draft(it),'催促文をコピーしました');it.log.push({d:ymd(today()),t:'催促文をコピーした'})} else openDraft=it.id }
+  if(a==='done'){it.status='done';it.log.push({d:ymd(today()),t:'つながった🎉'});toast('ご縁がつながりました🎉')}
+  if(a==='reopen'){it.status='open';it.date=ymd(today());it.log.push({d:it.date,t:'もう一度動かす'})}
+  if(a==='edit'){editId=it.id;fillForm(it);show('add');return}
+  if(a==='del'){if(!confirm(`「${it.to}」のカードを消しますか？`))return;S.items=S.items.filter(i=>i!==it)}
+  save();render();
+};
+
+$('#save').onclick=()=>{
+  const v={from:$('#fFrom').value.trim(),to:$('#fTo').value.trim(),topic:$('#fTopic').value.trim(),
+    turn:$('#fTurn').value,date:$('#fDate').value||ymd(today()),next:$('#fNext').value.trim(),memo:$('#fMemo').value.trim()};
+  if(!v.to){toast('「だれを」を入れてね');return}
+  if(!v.from)v.from='（自分で）';if(!v.topic)v.topic='（未定）';
+  if(editId!==null){Object.assign(S.items.find(i=>i.id===editId),v)}
+  else{S.items.push({id:Date.now(),...v,status:'open',log:[{d:v.date,t:'カードを作った'}]})}
+  editId=null;save();render();filter='open';
+  document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('sel',b.dataset.f==='open'));
+  renderCards();show('list');toast('カードにしました');
+};
+$('#cancel').onclick=()=>{editId=null;show('list')};
+
+$('#copyList').onclick=()=>{
+  const w=S.items.filter(i=>i.status!=='done').sort((a,b)=>daysOf(b)-daysOf(a));
+  copy('【つなぎ帳くん '+md(ymd(today()))+'】\n'+w.map(i=>`・${i.to}（${i.from}から／${i.topic}）${LBL[level(i)]} ${daysOf(i)}日 → ${i.next||'未定'}`).join('\n'),'一覧をコピーしました');
+};
+$('#saveSet').onclick=()=>{
+  const y=+$('#tY').value||3, r=+$('#tR').value||7;
+  if(r<=y){toast('赤は黄色より大きい日数にしてね');return}
+  S.set={y,r,sign:$('#sign').value.trim()};save();render();toast('保存しました');
+};
+$('#exp').onclick=()=>copy(JSON.stringify(S),'データをコピーしました');
+$('#imp').onclick=()=>{const t=prompt('書き出したデータを貼りつけてください');if(!t)return;
+  try{const d=JSON.parse(t);if(!Array.isArray(d.items))throw 0;S=d;save();render();toast('読みこみました')}catch{toast('読みこめませんでした')}};
+$('#sample').onclick=()=>{if(confirm('見本に戻しますか？（今のカードは消えます）')){S=sample();save();render()}};
+$('#clear').onclick=()=>{if(confirm('全部消しますか？')){S={set:S.set,items:[]};save();render()}};
+
+render();
+</script>
+</body>
+</html>
